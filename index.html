@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Toko Cookies - Crumbs & Co. By Aghni</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-50 via-pink-50 to-white min-h-screen font-sans">
+  <div class="max-w-5xl mx-auto p-6">
+    <header class="flex items-center justify-between mb-6">
+      <h1 class="text-3xl font-extrabold text-pink-600">Crumbs & Co. By Aghni</h1>
+      <div id="auth" class="flex items-center gap-4">
+        <button id="loginBtn" class="px-4 py-2 bg-blue-500 text-white rounded-md">Login</button>
+        <div id="userBadge" class="hidden items-center gap-2">
+          <span id="usernameDisplay" class="text-gray-700"></span>
+          <button id="logoutBtn" class="px-3 py-1 bg-pink-300 rounded">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <section class="md:col-span-2">
+        <h2 class="text-2xl font-bold m-4 text-blue-500">Cookies Kami</h2>
+        <div id="cookiesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+          <!-- cookie items inserted by JS -->
+        </div>
+
+        <h2 class="text-2xl font-bold mt-4 m-4 text-blue-500">Minuman Kami</h2>
+        <div id="drinksGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+          <!-- drinks inserted by JS -->
+        </div>
+      </section>
+
+      <aside class="bg-white rounded-xl p-4 shadow">
+        <h3 class="font-bold text-lg mb-2">Pesanan Kamu</h3>
+        <div id="cartList" class="space-y-2">
+          <p class="text-sm text-gray-500">Belum Ada Pesanan.</p>
+        </div>
+        <div class="mt-4">
+          <p class="font-semibold">Total: <span id="cartTotal">Rp0</span></p>
+          <button id="checkoutBtn" class="w-full mt-3 px-4 py-2 bg-pink-500 text-white rounded" disabled>Checkout</button>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Admin Panel (hanya untuk admin) -->
+    <section id="adminPanel" class="hidden bg-white p-6 rounded-xl shadow mt-6">
+      <h2 class="text-xl font-bold mb-4 text-red-600">Admin Panel - Kelola Produk</h2>
+      <div class="mb-6">
+        <h3 class="font-semibold mb-2">Tambah Produk Baru</h3>
+        <input id="newName" type="text" placeholder="Nama Produk" class="p-2 border rounded mb-2 w-full" />
+        <input id="newPrice" type="number" placeholder="Harga" class="p-2 border rounded mb-2 w-full" />
+        <input id="newImg" type="text" placeholder="URL/Gambar" class="p-2 border rounded mb-2 w-full" />
+        <select id="newType" class="p-2 border rounded mb-2 w-full">
+          <option value="cookie">Cookie</option>
+          <option value="drink">Minuman</option>
+        </select>
+        <button id="addProductBtn" class="px-4 py-2 bg-red-500 text-white rounded">Tambah Produk</button>
+      </div>
+      <div>
+        <h3 class="font-semibold mb-2">Daftar Produk</h3>
+        <div id="productList" class="space-y-2"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- modal login -->
+  <div id="loginModal" class="fixed inset-0 bg-black/40 hidden items-center justify-center">
+    <div class="bg-white rounded-lg p-6 w-96">
+      <h3 class="text-xl font-bold mb-4">Login</h3>
+      <label class="block mb-2">Username</label>
+      <input id="loginUsername" class="w-full mb-3 p-2 border rounded" />
+      <label class="block mb-2">Password</label>
+      <input id="loginPassword" type="password" class="w-full mb-3 p-2 border rounded" />
+      <div class="flex justify-end gap-2">
+        <button id="cancelLogin" class="px-3 py-2">Batal</button>
+        <button id="doLogin" class="px-4 py-2 bg-blue-500 text-white rounded">Submit</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // data menu
+    const cookies = [
+      { id: 'original', name: 'Original', price: 8000, img: 'ori.jpg' },
+      { id: 'redvelvet', name: 'Red Velvet', price: 10000, img: 'red velvet.jpg' },
+      { id: 'chocolate', name: 'Chocolate', price: 12000, img: 'coklat.jpg' },
+      { id: 'cookiesncream', name: 'Cookies n Cream', price: 11000, img: 'cookies n cream.jpg' },
+      { id: 'bisscoff', name: 'Bisscoff', price: 13000, img: 'biscoff.jpg' },
+      { id: 'greentea', name: 'Green Tea', price: 11500, img: 'greentea.jpg' }
+    ];
+
+    const drinks = [
+      { id: 'hotchoco', name: 'Hot Chocolate', price: 15000, img: 'hot coklat.jpg' },
+      { id: 'lemonade', name: 'Lemonade', price: 12500, img: 'lemonade.jpg' },
+      { id: 'infusedwater', name: 'Infused Water', price: 12000, img: 'infus water.jpg' },
+      { id: 'freshmilk', name: 'Fresh Milk', price: 14000, img: 'shushu.jpg' },
+      { id: 'americano', name: 'Americano', price: 10000, img: 'amerikano.jpg' },
+      { id: 'coffee', name: 'Coffee', price: 14000, img: 'kopyih.jpg' }
+    ];
+
+    // basic auth
+    const USERS = [
+      { username: 'Crumbs & Co. By Aghni', password: 'cookiesenak' },
+      { username: 'admin', password: 'crumbsnco' } // admin untuk panel
+    ];
+    let currentUser = null;
+    let cart = {};
+
+    function formatIDR(n) {
+      return 'Rp' + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function renderMenu() {
+      const g = document.getElementById('cookiesGrid');
+      g.innerHTML = '';
+      cookies.forEach(c => {
+        const card = document.createElement('div');
+        card.className = 'bg-white p-3 rounded-lg shadow flex flex-col items-center';
+        card.innerHTML = `
+          <div class="w-full h-32 mb-3">
+            <img src="${c.img}" alt="${c.name}" class="w-full h-full object-cover rounded">
+          </div>
+          <h4 class="font-semibold">${c.name}</h4>
+          <p class="text-sm text-gray-600">${formatIDR(c.price)}</p>
+          <div class="mt-3 flex gap-2">
+            <button class="px-2 py-1 bg-blue-50 rounded addBtn" data-id="${c.id}">+</button>
+            <span id="qty_${c.id}">${cart[c.id] || 0}</span>
+            <button class="px-2 py-1 bg-pink-50 rounded subBtn" data-id="${c.id}">-</button>
+          </div>
+        `;
+        g.appendChild(card);
+      });
+
+      const dg = document.getElementById('drinksGrid');
+      dg.innerHTML = '';
+      drinks.forEach(d => {
+        const card = document.createElement('div');
+        card.className = 'bg-white p-3 rounded-lg shadow flex flex-col items-center';
+        card.innerHTML = `
+          <div class="w-full h-24 mb-3">
+            <img src="${d.img}" alt="${d.name}" class="w-full h-full object-cover rounded">
+          </div>
+          <h4 class="font-semibold">${d.name}</h4>
+          <p class="text-sm text-gray-600">${formatIDR(d.price)}</p>
+          <div class="mt-3 flex gap-2">
+            <button class="px-2 py-1 bg-blue-50 rounded addBtn" data-id="${d.id}">+</button>
+            <span id="qty_${d.id}">${cart[d.id] || 0}</span>
+            <button class="px-2 py-1 bg-pink-50 rounded subBtn" data-id="${d.id}">-</button>
+          </div>
+        `;
+        dg.appendChild(card);
+      });
+
+      document.querySelectorAll('.addBtn').forEach(b => b.addEventListener('click', () => changeQty(b.dataset.id, 1)));
+      document.querySelectorAll('.subBtn').forEach(b => b.addEventListener('click', () => changeQty(b.dataset.id, -1)));
+    }
+
+    function changeQty(id, delta) {
+      if (!currentUser || currentUser === 'admin') { 
+        if(currentUser !== 'admin') alert('Harap login untuk memesan.'); 
+        return; 
+      }
+      const product = cookies.find(x => x.id === id) || drinks.find(x => x.id === id);
+      if (!product) return;
+      cart[id] = Math.max(0, (cart[id]||0) + delta);
+      document.getElementById('qty_' + id).innerText = cart[id];
+      renderCart();
+    }
+
+    function renderCart() {
+      const list = document.getElementById('cartList');
+      list.innerHTML = '';
+      const entries = Object.keys(cart).filter(k => cart[k] > 0);
+      if (entries.length === 0) {
+        list.innerHTML = '<p class="text-sm text-gray-500">Belum ada pesanan.</p>';
+        document.getElementById('checkoutBtn').disabled = true;
+        document.getElementById('cartTotal').innerText = formatIDR(0);
+        return;
+      }
+      let total = 0;
+      entries.forEach(k => {
+        const product = cookies.find(x => x.id === k) || drinks.find(x => x.id === k);
+        const qty = cart[k];
+        total += product.price * qty;
+        const row = document.createElement('div');
+        row.className = 'flex justify-between items-center';
+        row.innerHTML = `<div><div class="font-medium">${product.name}</div><div class="text-xs text-gray-500">${formatIDR(product.price)} x ${qty}</div></div><div><button class="px-2 py-1 bg-blue-100 rounded cancelBtn" data-id="${k}">Hapus</button></div>`;
+        list.appendChild(row);
+      });
+      document.getElementById('cartTotal').innerText = formatIDR(total);
+      document.getElementById('checkoutBtn').disabled = false;
+
+      document.querySelectorAll('.cancelBtn').forEach(b => b.addEventListener('click', () => { delete cart[b.dataset.id]; renderMenu(); renderCart(); }));
+    }
+
+    // auth UI (modifikasi)
+document.getElementById('doLogin').addEventListener('click', () => {
+  const u = document.getElementById('loginUsername').value;
+  const p = document.getElementById('loginPassword').value;
+  const found = USERS.find(x => x.username === u && x.password === p);
+  if (found) {
+    currentUser = found.username;
+    document.getElementById('usernameDisplay').innerText = currentUser;
+    document.getElementById('userBadge').classList.remove('hidden');
+    document.getElementById('loginBtn').classList.add('hidden');
+    document.getElementById('loginModal').classList.add('hidden');
+    document.getElementById('loginModal').classList.remove('flex');
+
+    if(currentUser==='admin') {
+      renderAdminPanel();
+      // sembunyikan panel keranjang
+      document.querySelector('aside').classList.add('hidden');
+      // sembunyikan tombol tambah/kurang di menu
+      document.querySelectorAll('.addBtn, .subBtn').forEach(btn => btn.style.display = 'none');
+    } else {
+      renderMenu();
+      document.querySelector('aside').classList.remove('hidden');
+      document.querySelectorAll('.addBtn, .subBtn').forEach(btn => btn.style.display = 'inline-block');
+    }
+
+  } else {
+    alert('Username atau password salah. Coba lagi atau minta Username dan Password ke kasir');
+  }
+});
+
+// logout
+document.getElementById('logoutBtn').addEventListener('click', () => { 
+  currentUser = null; 
+  document.getElementById('userBadge').classList.add('hidden'); 
+  document.getElementById('loginBtn').classList.remove('hidden'); 
+  cart = {}; 
+  renderMenu(); 
+  renderCart(); 
+  renderAdminPanel();
+  document.querySelector('aside').classList.remove('hidden'); // tampilkan keranjang lagi untuk user
+  document.querySelectorAll('.addBtn, .subBtn').forEach(btn => btn.style.display = 'inline-block');
+});
+
+    // Render admin panel
+    function renderAdminPanel() {
+      if(currentUser==='admin'){
+        document.getElementById('adminPanel').classList.remove('hidden');
+        const list = document.getElementById('productList');
+        list.innerHTML = '';
+        [...cookies,...drinks].forEach(p=>{
+          const row = document.createElement('div');
+          row.className = 'flex justify-between items-center bg-gray-50 p-2 rounded';
+          row.innerHTML = `
+            <div class="flex items-center gap-3">
+              <img src="${p.img}" alt="${p.name}" class="w-12 h-12 object-cover rounded">
+              <div>
+                <div class="font-medium">${p.name} (${cookies.includes(p)?'Cookie':'Minuman'})</div>
+                <div class="text-xs text-gray-500">Rp${p.price}</div>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button class="px-2 py-1 bg-yellow-300 rounded editBtn" data-id="${p.id}">Edit</button>
+              <button class="px-2 py-1 bg-red-400 text-white rounded deleteBtn" data-id="${p.id}">Hapus</button>
+            </div>
+          `;
+          list.appendChild(row);
+        });
+
+        document.querySelectorAll('.deleteBtn').forEach(b=>{
+          b.addEventListener('click', ()=>{
+            const id = b.dataset.id;
+            cookies = cookies.filter(x=>x.id!==id);
+            drinks = drinks.filter(x=>x.id!==id);
+            renderAdminPanel();
+          });
+        });
+
+        document.querySelectorAll('.editBtn').forEach(b=>{
+          b.addEventListener('click', ()=>{
+            const id = b.dataset.id;
+            let product = cookies.find(x=>x.id===id) || drinks.find(x=>x.id===id);
+            const newName = prompt('Nama baru:', product.name);
+            const newPrice = prompt('Harga baru:', product.price);
+            const newImg = prompt('URL/Gambar baru:', product.img);
+            if(newName) product.name = newName;
+            if(newPrice) product.price = parseInt(newPrice);
+            if(newImg) product.img = newImg;
+            renderAdminPanel();
+          });
+        });
+
+        document.getElementById('addProductBtn').onclick = ()=>{
+          const name = document.getElementById('newName').value;
+          const price = parseInt(document.getElementById('newPrice').value);
+          const img = document.getElementById('newImg').value;
+          const type = document.getElementById('newType').value;
+          if(!name || !price || !img){ alert('Lengkapi semua data!'); return; }
+          const newProduct = { id: name.toLowerCase().replace(/\s+/g,'_')+Date.now(), name, price, img };
+          if(type==='cookie') cookies.push(newProduct);
+          else drinks.push(newProduct);
+          document.getElementById('newName').value='';
+          document.getElementById('newPrice').value='';
+          document.getElementById('newImg').value='';
+          renderAdminPanel();
+        };
+      } else {
+        document.getElementById('adminPanel').classList.add('hidden');
+      }
+    }
+
+    // auth UI
+    document.getElementById('loginBtn').addEventListener('click', () => { document.getElementById('loginModal').classList.remove('hidden'); document.getElementById('loginModal').classList.add('flex'); });
+    document.getElementById('cancelLogin').addEventListener('click', () => { document.getElementById('loginModal').classList.add('hidden'); document.getElementById('loginModal').classList.remove('flex'); });
+    document.getElementById('doLogin').addEventListener('click', () => {
+      const u = document.getElementById('loginUsername').value;
+      const p = document.getElementById('loginPassword').value;
+      const found = USERS.find(x => x.username === u && x.password === p);
+      if (found) {
+        currentUser = found.username;
+        document.getElementById('usernameDisplay').innerText = currentUser;
+        document.getElementById('userBadge').classList.remove('hidden');
+        document.getElementById('loginBtn').classList.add('hidden');
+        document.getElementById('loginModal').classList.add('hidden');
+        document.getElementById('loginModal').classList.remove('flex');
+        if(currentUser==='admin') renderAdminPanel();
+        else renderMenu();
+      } else {
+        alert('Username atau password salah. Coba lagi atau minta Username dan Password ke kasir');
+      }
+    });
+
+    document.getElementById('loginPassword').addEventListener('keypress', function(e) {
+      if(e.key === 'Enter') document.getElementById('doLogin').click();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => { 
+      currentUser = null; 
+      document.getElementById('userBadge').classList.add('hidden'); 
+      document.getElementById('loginBtn').classList.remove('hidden'); 
+      cart = {}; 
+      renderMenu(); 
+      renderCart(); 
+      renderAdminPanel();
+    });
+
+    document.getElementById('checkoutBtn').addEventListener('click', () => {
+      if (!currentUser) { alert('Harap login terlebih dahulu.'); return; }
+      alert('Terima kasih, ' + currentUser + '! Pesanan Anda telah diterima.');
+      cart = {};
+      renderMenu();
+      renderCart();
+    });
+
+    renderMenu();
+    renderCart();
+  </script>
+</body>
+</html>
+
